@@ -83,8 +83,17 @@ namespace NzbDrone.Core.Download
 
             if (historyItem == null && trackedDownload.DownloadItem.Category.IsNullOrWhiteSpace())
             {
-                trackedDownload.Warn("Download wasn't grabbed by Sonarr and not in a category, Skipping.");
-                return;
+                // Midgar: a download added to the client by hand (not grabbed by Midgar) is still
+                // filed, and later removed with its files, when its name is clearly an episode or
+                // season of a show in the library. Before, these sat in the downloads folder for good
+                // because Midgar uses no category. Movies and anything else are left alone.
+                var parsedEpisode = NzbDrone.Core.Parser.Parser.ParseTitle(trackedDownload.DownloadItem.Title);
+
+                if (parsedEpisode == null || _parsingService.GetSeries(trackedDownload.DownloadItem.Title) == null)
+                {
+                    trackedDownload.Warn("Download wasn't grabbed by Midgar and doesn't match a show you have, Skipping.");
+                    return;
+                }
             }
 
             if (!ValidatePath(trackedDownload))

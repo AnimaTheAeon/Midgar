@@ -118,10 +118,39 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         }
 
         [Test]
-        public void should_not_process_if_matching_history_is_not_found_and_no_category_specified()
+        public void should_process_if_matching_history_is_not_found_and_no_category_but_title_is_an_episode_of_a_known_series()
+        {
+            // Midgar: downloads added to the client by hand are filed too.
+            _trackedDownload.DownloadItem.Category = null;
+            GivenNoGrabbedHistory();
+            GivenSeriesMatch();
+
+            Subject.Check(_trackedDownload);
+
+            AssertReadyToImport();
+        }
+
+        [Test]
+        public void should_not_process_if_matching_history_is_not_found_and_no_category_and_series_is_unknown()
         {
             _trackedDownload.DownloadItem.Category = null;
             GivenNoGrabbedHistory();
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.GetSeries(It.IsAny<string>()))
+                  .Returns((Series)null);
+
+            Subject.Check(_trackedDownload);
+
+            AssertNotReadyToImport();
+        }
+
+        [Test]
+        public void should_not_process_if_matching_history_is_not_found_and_no_category_and_title_is_not_an_episode()
+        {
+            _trackedDownload.DownloadItem.Category = null;
+            _trackedDownload.DownloadItem.Title = "Inception.2010.1080p.BluRay.x264-GROUP";
+            GivenNoGrabbedHistory();
+            GivenSeriesMatch();
 
             Subject.Check(_trackedDownload);
 

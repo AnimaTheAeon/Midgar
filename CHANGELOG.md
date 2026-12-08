@@ -3,6 +3,10 @@
 Each release's notes come from its section here, and show on System > Updates.
 Lines starting with "Fixed" are listed under Fixed.
 
+## 1.35
+
+- Fixed: episodes you added to Lifestream yourself (not grabbed by Midgar) were never filed into your TV folders and stayed in the downloads folder. Midgar now files any finished download whose name is clearly an episode or season of a show you have, then removes it with its files once it's done seeding, like its own grabs.
+
 ## 1.34
 
 - Midgar works on a phone. Open it in your phone's browser (at home, or through a private connection to your home network), then use Share > Add to Home Screen: it opens full-screen as "Midgar" with its own icon.
