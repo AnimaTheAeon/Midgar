@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
@@ -87,9 +88,13 @@ namespace NzbDrone.Core.Download
                 // filed, and later removed with its files, when its name is clearly an episode or
                 // season of a show in the library. Before, these sat in the downloads folder for good
                 // because Midgar uses no category. Movies and anything else are left alone.
-                var parsedEpisode = NzbDrone.Core.Parser.Parser.ParseTitle(trackedDownload.DownloadItem.Title);
+                // The name must look like TV (S04E03, S04, S01-S05, Season 2, 1x05): Sonarr's parser alone
+                // also reads movie names such as "Inception.2010.1080p" as episodes. Turks uses the same
+                // test to leave these names to Midgar.
+                var title = trackedDownload.DownloadItem.Title;
+                var parsedEpisode = LooksLikeTv(title) ? NzbDrone.Core.Parser.Parser.ParseTitle(title) : null;
 
-                if (parsedEpisode == null || _parsingService.GetSeries(trackedDownload.DownloadItem.Title) == null)
+                if (parsedEpisode == null || _parsingService.GetSeries(title) == null)
                 {
                     trackedDownload.Warn("Download wasn't grabbed by Midgar and doesn't match a show you have, Skipping.");
                     return;
@@ -132,6 +137,13 @@ namespace NzbDrone.Core.Download
             }
 
             trackedDownload.State = TrackedDownloadState.ImportPending;
+        }
+
+        private static readonly Regex TvLikeRegex = new Regex(@"\bS\d{1,2}(?:E\d{1,3}|\b|-S?\d)|\bSeason[ ._]?\d|\b\d{1,2}x\d{2}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        public static bool LooksLikeTv(string title)
+        {
+            return title.IsNotNullOrWhiteSpace() && TvLikeRegex.IsMatch(title);
         }
 
         public void Import(TrackedDownload trackedDownload)

@@ -130,6 +130,20 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             AssertReadyToImport();
         }
 
+        [TestCase("Tulsa.King.S04E03.1080p.10bit.WEBRip.6CH.x265.HEVC-PSA.mkv", true)]
+        [TestCase("Dexter.Resurrection.S01E04.1080p.10bit.WEBRip.6CH.x265.HEVC-PSA.mkv", true)]
+        [TestCase("The.Righteous.Gemstones.S04.1080p.WEBRip.x265-KONTRAST", true)]
+        [TestCase("Grounded for Life (2001) Season 1-5 S01-S05 (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5.1 MONOLITH)", true)]
+        [TestCase("www.UIndex.org    -    Scrubs 2026 S02E08 1080p 10bit WEBRip 6CH x265 HEVC-PSA", true)]
+        [TestCase("Show 1x05 720p", true)]
+        [TestCase("Inception.2010.1080p.BluRay.x264-GROUP", false)]
+        [TestCase("Clayface (2026) [1080p] [WEBRip] [5.1] [YTS.GG - YTS.BZ]", false)]
+        [TestCase("Se7en (1995) 1080p", false)]
+        public void should_only_treat_tv_looking_names_as_tv(string title, bool tv)
+        {
+            CompletedDownloadService.LooksLikeTv(title).Should().Be(tv);
+        }
+
         [Test]
         public void should_not_process_if_matching_history_is_not_found_and_no_category_and_series_is_unknown()
         {
