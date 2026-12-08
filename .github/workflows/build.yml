@@ -162,7 +162,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Download tests
-        run: dotnet test src/NzbDrone.Core.Test/Sonarr.Core.Test.csproj -p:Platform=Posix --filter "FullyQualifiedName~NzbDrone.Core.Test.Download&TestCategory!=ManualTest&TestCategory!=IntegrationTest" --logger "console;verbosity=normal"
+        run: dotnet test src/NzbDrone.Core.Test/Sonarr.Core.Test.csproj -c Release -p:Platform=Posix --filter "FullyQualifiedName~NzbDrone.Core.Test.Download&TestCategory!=ManualTest&TestCategory!=IntegrationTest" --logger "console;verbosity=normal"
 
   release:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
