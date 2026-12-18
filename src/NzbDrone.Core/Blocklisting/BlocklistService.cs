@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Download;
@@ -50,14 +51,43 @@ namespace NzbDrone.Core.Blocklisting
                     return blocklistedByTorrentInfohash.Any(b => SameTorrent(b, torrentInfo));
                 }
 
-                return _blocklistRepository.BlocklistedByTitle(seriesId, release.Title)
+                return BlocklistedByTitle(seriesId, release.Title)
                     .Where(b => b.Protocol == DownloadProtocol.Torrent)
                     .Any(b => SameTorrent(b, torrentInfo));
             }
 
-            return _blocklistRepository.BlocklistedByTitle(seriesId, release.Title)
+            return BlocklistedByTitle(seriesId, release.Title)
                 .Where(b => b.Protocol == DownloadProtocol.Usenet)
                 .Any(b => SameNzb(b, release));
+        }
+
+        // The same release comes back from different sites with a site name or a dash in front
+        // ("www.UIndex.org  -  Show S01E01 ..." / "-  Show S01E01 ..."), so compare the titles
+        // with that stripped, not as a plain "contains".
+        private List<Blocklist> BlocklistedByTitle(int seriesId, string title)
+        {
+            var wanted = NormalizeTitle(title);
+
+            if (wanted.IsNullOrWhiteSpace())
+            {
+                return new List<Blocklist>();
+            }
+
+            return _blocklistRepository.BlocklistedBySeries(seriesId)
+                .Where(b => NormalizeTitle(b.SourceTitle) == wanted)
+                .ToList();
+        }
+
+        public static string NormalizeTitle(string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return string.Empty;
+            }
+
+            var t = Regex.Replace(title.Trim(), @"^(?:(?:www\.)?[\w-]+(?:\.[\w-]+)+\s+-\s+|-\s+)+", string.Empty, RegexOptions.IgnoreCase);
+
+            return Regex.Replace(t.ToLowerInvariant(), @"[^\p{L}\p{N}]+", " ").Trim();
         }
 
         public bool BlocklistedTorrentHash(int seriesId, string hash)

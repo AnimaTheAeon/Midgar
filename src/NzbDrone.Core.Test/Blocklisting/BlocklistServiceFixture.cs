@@ -1,9 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
 
@@ -41,6 +44,60 @@ namespace NzbDrone.Core.Test.Blocklisting
 
             Mocker.GetMock<IBlocklistRepository>()
                 .Verify(v => v.Insert(It.Is<Blocklist>(b => b.EpisodeIds == _event.EpisodeIds)), Times.Once());
+        }
+
+        [TestCase("www.UIndex.org    -    High Potential S02E17 1080p 10bit WEBRip 6CH x265 HEVC-PSA")]
+        [TestCase("-    High Potential S02E17 1080p 10bit WEBRip 6CH x265 HEVC-PSA")]
+        [TestCase("High.Potential.S02E17.1080p.10bit.WEBRip.6CH.x265.HEVC-PSA")]
+        public void should_match_blocklisted_torrent_with_site_prefix_or_dots_in_title(string title)
+        {
+            var stored = new Blocklist
+            {
+                SeriesId = 5,
+                SourceTitle = "High Potential S02E17 1080p 10bit WEBRip 6CH x265 HEVC-PSA",
+                Protocol = DownloadProtocol.Torrent,
+                Size = 600L * 1024 * 1024,
+                Indexer = "Torrent Downloads (Materia)"
+            };
+
+            Mocker.GetMock<IBlocklistRepository>()
+                .Setup(v => v.BlocklistedBySeries(5))
+                .Returns(new List<Blocklist> { stored });
+
+            var release = new TorrentInfo
+            {
+                Title = title,
+                DownloadProtocol = DownloadProtocol.Torrent,
+                Size = 600L * 1024 * 1024,
+                Indexer = "Uindex (Materia)"
+            };
+
+            Subject.Blocklisted(5, release).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_not_match_a_different_episode_with_the_same_prefix()
+        {
+            var stored = new Blocklist
+            {
+                SeriesId = 5,
+                SourceTitle = "High Potential S02E17 1080p 10bit WEBRip 6CH x265 HEVC-PSA",
+                Protocol = DownloadProtocol.Torrent,
+                Size = 600L * 1024 * 1024
+            };
+
+            Mocker.GetMock<IBlocklistRepository>()
+                .Setup(v => v.BlocklistedBySeries(5))
+                .Returns(new List<Blocklist> { stored });
+
+            var release = new TorrentInfo
+            {
+                Title = "-    High Potential S02E18 1080p 10bit WEBRip 6CH x265 HEVC-PSA",
+                DownloadProtocol = DownloadProtocol.Torrent,
+                Size = 600L * 1024 * 1024
+            };
+
+            Subject.Blocklisted(5, release).Should().BeFalse();
         }
 
         [Test]
